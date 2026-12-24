@@ -4,18 +4,50 @@ permissions:
   contents: read
 jobs:
   test:
+    runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ['3.11', '3.12', '3.13']
-    runs-on: ubuntu-latest
+        python: ['3.11', '3.12', '3.13']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
-      - run: python -m pip install .
+          python-version: ${{ matrix.python }}
+      - name: Isolate candidate runtime
+        run: |
+          python -m venv "$RUNNER_TEMP/provenance-venv"
+          echo "$RUNNER_TEMP/provenance-venv/bin" >> "$GITHUB_PATH"
+      - name: Fetch only reviewed wheel inputs
+        run: |
+          python -m pip download --only-binary=:all: --require-hashes --no-deps -r provenance/ci-lock.txt --dest "$RUNNER_TEMP/locked-wheels"
+      - name: Install verified locked dependencies
+        run: python -m pip install --force-reinstall --no-index --find-links "$RUNNER_TEMP/locked-wheels" --require-hashes --no-deps -r provenance/ci-lock.txt
+      - name: Replay the wheel build twice
+        env:
+          SOURCE_DATE_EPOCH: "1798070400"
+          TZ: UTC
+          LC_ALL: C
+        run: |
+          mkdir -p "$RUNNER_TEMP/source-a" "$RUNNER_TEMP/source-b"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source-a"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source-b"
+          python -m pip wheel --no-index --no-deps --no-build-isolation --wheel-dir "$RUNNER_TEMP/build-a" "$RUNNER_TEMP/source-a"
+          python -m pip wheel --no-index --no-deps --no-build-isolation --wheel-dir "$RUNNER_TEMP/build-b" "$RUNNER_TEMP/source-b"
+          cmp "$RUNNER_TEMP/build-a/"*.whl "$RUNNER_TEMP/build-b/"*.whl
+          python -m pip install --force-reinstall --no-index --no-deps "$RUNNER_TEMP/build-a/"*.whl
+          python -m pip check
+          python scripts/capture_provenance.py --profile ci --wheel "$RUNNER_TEMP/build-a/"*.whl --wheel-inputs "$RUNNER_TEMP/locked-wheels" --out "$RUNNER_TEMP/provenance"
+          cat "$RUNNER_TEMP/provenance/observed-ci.json"
+          cat "$RUNNER_TEMP/provenance/bom.cdx.json"
       - run: python -m unittest discover -s tests -v
       - run: python evals/run.py
-      - run: cd "$RUNNER_TEMP" && handoff-gate --help
+      - name: Installed CLI negative and audit replay
+        run: |
+          cd "$RUNNER_TEMP"
+          handoff-gate --help
+          code=0
+          handoff-gate run --policy "$GITHUB_WORKSPACE/examples/policy.json" --plan "$GITHUB_WORKSPACE/examples/plan.json" --db replay.db || code=$?
+          test "$code" -eq 2
+          handoff-gate verify --db replay.db

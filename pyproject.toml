@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,7 +9,8 @@ description = "Consent-aware local agent coordination prototype"
 requires-python = ">=3.11"
 dependencies = []
 readme = "README.md"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 
 [project.scripts]
 handoff-gate = "handoff_gate.__main__:main"
