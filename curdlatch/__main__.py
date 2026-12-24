@@ -3,7 +3,6 @@ import argparse
 import json
 import sys
 import sqlite3
-from pathlib import Path
 
 from .core import Audit, Broker, InputError, Policy, digest, mock_adapter, read_json, validate_task
 
@@ -28,8 +27,6 @@ def main(argv=None):
         if args.command == "digest":
             print(digest(validate_task(read_json(args.task))))
             return 0
-        if args.command in ("verify", "events") and not Path(args.db).is_file():
-            raise InputError("audit database does not exist")
         if args.command == "run":
             policy = Policy(read_json(args.policy))
             plan = read_json(args.plan)
@@ -40,7 +37,7 @@ def main(argv=None):
             validate_approvals(approvals)
             for task in plan:
                 validate_task(task)
-        audit = Audit(args.db)
+        audit = Audit(args.db, read_only=args.command in ("verify", "events"))
         try:
             if args.command == "verify":
                 print(json.dumps({"valid": True, "head": audit.verify(args.expected_head)}))
@@ -56,10 +53,10 @@ def main(argv=None):
         finally:
             audit.close()
     except (InputError, OSError) as exc:
-        print(f"handoff-gate: {exc}", file=sys.stderr)
+        print(f"curdlatch: {exc}", file=sys.stderr)
         return 1
     except (sqlite3.DatabaseError, json.JSONDecodeError):
-        print("handoff-gate: invalid or inaccessible audit database", file=sys.stderr)
+        print("curdlatch: invalid or inaccessible audit database", file=sys.stderr)
         return 1
 
 

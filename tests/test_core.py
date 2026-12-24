@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from handoff_gate.core import Audit, Broker, InputError, Policy, digest, read_json
+from curdlatch.core import Audit, Broker, InputError, Policy, digest, read_json
 
 NOW = datetime(2026, 12, 23, 20, 0, tzinfo=timezone.utc)
 CONFIG = {

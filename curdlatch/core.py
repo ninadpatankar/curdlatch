@@ -111,16 +111,77 @@ def validate_approvals(approvals):
 
 class Audit:
     """Local SQLite metadata ledger; hash-chain is tamper-evident, not immutable."""
-    def __init__(self, path):
-        self.db = sqlite3.connect(str(path), isolation_level=None)
-        self.db.execute("CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, body TEXT NOT NULL, hash TEXT NOT NULL)")
-        self.db.execute("CREATE TABLE IF NOT EXISTS used_approvals (id TEXT PRIMARY KEY)")
+    def __init__(self, path, *, read_only=False):
+        if str(path) in ("", ":memory:") or str(path).startswith("file:"):
+            raise InputError("audit database must be an ordinary durable file path")
+        try:
+            resolved = Path(path).resolve()
+            existed = resolved.exists()
+            regular = resolved.is_file()
+        except (OSError, RuntimeError, ValueError):
+            raise InputError("audit database path is invalid") from None
+        if read_only and not regular:
+            raise InputError("audit database does not exist or is not a file")
+        if existed and not regular:
+            raise InputError("audit database must be an ordinary file")
+        self.db = sqlite3.connect(resolved.as_uri() + "?mode=ro" if read_only else str(resolved),
+                                  uri=read_only, isolation_level=None)
+        try:
+            if not existed:
+                self.db.execute("BEGIN IMMEDIATE")
+                self.db.execute("CREATE TABLE events (seq INTEGER PRIMARY KEY, body TEXT NOT NULL, hash TEXT NOT NULL)")
+                self.db.execute("CREATE TABLE used_approvals (id TEXT PRIMARY KEY)")
+                self.db.execute("COMMIT")
+            self._require_schema()
+        except BaseException:
+            self.db.close()
+            raise
+
+    def _require_schema(self):
+        # A read must never silently initialize an arbitrary caller-supplied DB.
+        objects = self.db.execute(
+            "SELECT name, type, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"
+        ).fetchall()
+        expected_sql = {
+            ("events", "table", "CREATE TABLE events (seq INTEGER PRIMARY KEY, body TEXT NOT NULL, hash TEXT NOT NULL)"),
+            ("used_approvals", "table", "CREATE TABLE used_approvals (id TEXT PRIMARY KEY)"),
+        }
+        # SQLite stores the historical IF NOT EXISTS DDL in this canonical form.
+        # Only the simulator's own exact schema is supported.
+        if set(objects) != expected_sql:
+            raise InputError("unrecognized audit database schema")
+        expected = {
+            "events": [(0,"seq","INTEGER",0,None,1,0),(1,"body","TEXT",1,None,0,0),(2,"hash","TEXT",1,None,0,0)],
+            "used_approvals": [(0,"id","TEXT",0,None,1,0)],
+        }
+        for table, columns in expected.items():
+            if self.db.execute(f"PRAGMA table_xinfo({table})").fetchall() != columns:
+                raise InputError("unrecognized audit database schema")
 
     def close(self):
         self.db.close()
 
     def events(self):
-        return [(seq, json.loads(body), h) for seq, body, h in self.db.execute("SELECT seq, body, hash FROM events ORDER BY seq")]
+        rows = []
+        for seq, body, h in self.db.execute("SELECT seq, body, hash FROM events ORDER BY seq"):
+            try:
+                if not isinstance(body, str) or not isinstance(h, str) or re.fullmatch("[0-9a-f]{64}", h) is None:
+                    raise InputError("invalid audit event")
+                event = json.loads(body)
+                exact_keys(event, {"id","agent","action","classification","parent_id","at","status","reason","adapter","approval_id","prev"}, "audit event")
+                if (not all(ident(event[k]) for k in ("id","agent","action","reason"))
+                        or any(event[k] is not None and not ident(event[k]) for k in ("parent_id","adapter","approval_id"))
+                        or not isinstance(event["classification"], str) or event["classification"] not in LEVELS
+                        or event["status"] not in ("completed","denied","failed")
+                        or not isinstance(event["prev"], str) or re.fullmatch("[0-9a-f]{64}", event["prev"]) is None):
+                    raise InputError("invalid audit event")
+                parse_time(event["at"])
+                if canonical(event) != body:
+                    raise InputError("noncanonical audit event")
+            except (InputError, UnicodeError, RecursionError, TypeError, ValueError, OverflowError):
+                raise InputError("invalid audit event") from None
+            rows.append((seq,event,h))
+        return rows
 
     def verify(self, expected_head=None):
         previous = ZERO

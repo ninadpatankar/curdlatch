@@ -22,7 +22,7 @@ def publish(id="p1", **extra):
     return dict(id=id, agent="publisher", action="send", classification="internal", payload={"message":MARKER}) | extra
 
 def cli(*args):
-    return subprocess.run([sys.executable,"-m","handoff_gate",*map(str,args)],cwd=ROOT,capture_output=True,text=True)
+    return subprocess.run([sys.executable,"-m","curdlatch",*map(str,args)],cwd=ROOT,capture_output=True,text=True)
 
 class Scenario:
     def __init__(self, path):

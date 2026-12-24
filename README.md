@@ -1,10 +1,12 @@
-# Handoff Gate
+# CurdLatch
 
-> **Project status:** early, AI-assisted, human-directed local prototype. Independent local QA accepted the narrow scope (31 unit tests; 12 executable acceptance checks). Hosted CI, package-registry distribution and production deployment are not yet verified. See [validation and limitations](docs/LOCAL-VALIDATION.md).
+Formerly a private agent-handoff control prototype; this new name is provisional until final public review.
+
+> **Project status:** early, AI-assisted, human-directed local prototype. Independent local QA accepted the narrow scope (31 original unit tests plus 4 provenance tests; 12 executable acceptance checks (pre-rename historical scope)). Pre-rename private hosted CI passed the synthetic scope on Python 3.11, 3.12 and 3.13. Package distribution, live integrations and production deployment remain unverified. See [validation and limitations](docs/LOCAL-VALIDATION.md).
 
 **An agent for agents, with consent as a first-class control.**
 
-As personal and enterprise assistants multiply, orchestration is no longer just about choosing the next model. It is about deciding who may perform an action, what information may cross the boundary, and who approved it. Handoff Gate is an executable, provider-neutral **local prototype** of that control plane.
+As personal and enterprise assistants multiply, orchestration is no longer just about choosing the next model. It is about deciding who may perform an action, what information may cross the boundary, and who approved it. CurdLatch is an executable, provider-neutral **local prototype** of that control plane.
 
 ## What works now
 
@@ -22,10 +24,10 @@ This is deliberately **not** a connector to any closed assistant product, not an
 Python 3.11+; no third-party runtime dependencies.
 
 ```sh
-python -m handoff_gate run --policy examples/policy.json --plan examples/plan.json --db demo.db
+python -m curdlatch run --policy examples/policy.json --plan examples/plan.json --db demo.db
 # Two permitted tasks complete; the unapproved send is denied (exit code 2).
-python -m handoff_gate events --db demo.db
-python -m handoff_gate verify --db demo.db
+python -m curdlatch events --db demo.db
+python -m curdlatch verify --db demo.db
 ```
 
 The demo plan simulates research, drafting and publishing. The ledger records the approval gate but never stores the plan payload or an adapter's exception text.
@@ -33,7 +35,7 @@ The demo plan simulates research, drafting and publishing. The ledger records th
 To see an exact-task approval, inspect `examples/approved-task.json` before producing its digest:
 
 ```sh
-python -m handoff_gate digest examples/approved-task.json
+python -m curdlatch digest examples/approved-task.json
 ```
 
 Copy that digest into a **trusted local operator-controlled** JSON approval list:
@@ -50,7 +52,7 @@ Copy that digest into a **trusted local operator-controlled** JSON approval list
 Save it as `approvals.json` and run on a **fresh** ledger (task IDs and approval IDs cannot be reused):
 
 ```sh
-python -m handoff_gate run --policy examples/policy.json --plan examples/plan.json --approvals approvals.json --db approved-demo.db
+python -m curdlatch run --policy examples/policy.json --plan examples/plan.json --approvals approvals.json --db approved-demo.db
 ```
 
 Here, all three tasks complete; the final task still performs no external send. An approval with an altered payload or an expired timestamp cannot authorize dispatch. Verify against a previously trusted head with `--expected-head`.
@@ -78,12 +80,12 @@ A policy selects the adapter, not the request. CLI JSON input files are limited 
 python -m unittest discover -s tests -v
 # Optional local installation:
 python -m pip install .
-handoff-gate --help
+curdlatch --help
 ```
 
 Run the black-box acceptance matrix with `python evals/run.py --output evals/latest.json`. The [PRD](prd/PRD.md) defines the release requirements; the engineering run is not independent QA.
 
-The CI workflow is provided but runs only once the repository is pushed to GitHub and Actions execute.
+This rename candidate requires its own private hosted CI and independent approval. The pre-rename historical CI is not a new release certificate.
 
 ## Roadmap and security
 
@@ -92,3 +94,5 @@ See [SECURITY.md](SECURITY.md) for limitations and production release gates. Nex
 ## License
 
 Original source is MIT-licensed. No vendor SDK, credentials, copied product internals or external user data are included.
+
+Ledger inspection uses read-only SQLite access and rejects missing, unrelated, empty, malformed and mismatched-schema databases without initializing them. The simulator accepts ordinary durable database paths only, not memory or SQLite URI special forms. Existing operator-owned valid ledgers are trusted; use a fresh path for new ledgers. This is not a production concurrency/isolation claim.

@@ -46,8 +46,8 @@ jobs:
       - name: Installed CLI negative and audit replay
         run: |
           cd "$RUNNER_TEMP"
-          handoff-gate --help
+          curdlatch --help
           code=0
-          handoff-gate run --policy "$GITHUB_WORKSPACE/examples/policy.json" --plan "$GITHUB_WORKSPACE/examples/plan.json" --db replay.db || code=$?
+          curdlatch run --policy "$GITHUB_WORKSPACE/examples/policy.json" --plan "$GITHUB_WORKSPACE/examples/plan.json" --db replay.db || code=$?
           test "$code" -eq 2
-          handoff-gate verify --db replay.db
+          curdlatch verify --db replay.db

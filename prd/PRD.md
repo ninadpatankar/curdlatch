@@ -1,4 +1,4 @@
-# Handoff Gate | v0.1 product requirements
+# CurdLatch | v0.1 product requirements
 
 **Status:** Prototype implemented; independent PM/QA gate pending. Initial prototype was implemented before the clarified PRD-first instruction; this document is the frozen acceptance contract for the next eval pass. No public release has been approved.
 
