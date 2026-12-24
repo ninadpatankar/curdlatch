@@ -1,0 +1,5 @@
+[
+  {"id":"task-1","agent":"researcher","action":"collect","classification":"internal","payload":{"topic":"Evaluate demo"}},
+  {"id":"task-2","parent_id":"task-1","agent":"writer","action":"draft","classification":"internal","payload":{"summary":"Draft reviewed result"}},
+  {"id":"task-3","parent_id":"task-2","agent":"publisher","action":"send","classification":"internal","payload":{"message":"Send reviewed result"}}
+]

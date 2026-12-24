@@ -1,0 +1,69 @@
+{
+  "python": "3.12.16",
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "id": "HG-01",
+      "scenario": "least",
+      "status": "pass"
+    },
+    {
+      "id": "HG-02",
+      "scenario": "fields",
+      "status": "pass"
+    },
+    {
+      "id": "HG-03",
+      "scenario": "classification",
+      "status": "pass"
+    },
+    {
+      "id": "HG-04",
+      "scenario": "parent",
+      "status": "pass"
+    },
+    {
+      "id": "HG-05",
+      "scenario": "downgrade",
+      "status": "pass"
+    },
+    {
+      "id": "HG-06",
+      "scenario": "consent",
+      "status": "pass"
+    },
+    {
+      "id": "HG-07",
+      "scenario": "exact",
+      "status": "pass"
+    },
+    {
+      "id": "HG-08",
+      "scenario": "expiry",
+      "status": "pass"
+    },
+    {
+      "id": "HG-09",
+      "scenario": "replay",
+      "status": "pass"
+    },
+    {
+      "id": "HG-10",
+      "scenario": "audit",
+      "status": "pass"
+    },
+    {
+      "id": "HG-11",
+      "scenario": "hygiene",
+      "status": "pass"
+    },
+    {
+      "id": "HG-12",
+      "scenario": "demo",
+      "status": "pass"
+    }
+  ],
+  "independent_review": "pending",
+  "release_gate": "blocked_pending_independent_review"
+}

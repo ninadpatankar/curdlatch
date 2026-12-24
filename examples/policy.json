@@ -1,0 +1,8 @@
+{
+  "trusted_approvers": ["reviewer"],
+  "rules": [
+    {"agent":"researcher","action":"collect","adapter":"mock","max_classification":"internal","allowed_fields":["topic"],"requires_approval":false},
+    {"agent":"writer","action":"draft","adapter":"mock","max_classification":"internal","allowed_fields":["summary"],"requires_approval":false},
+    {"agent":"publisher","action":"send","adapter":"mock","max_classification":"internal","allowed_fields":["message"],"requires_approval":true}
+  ]
+}
