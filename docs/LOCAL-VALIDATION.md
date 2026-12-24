@@ -1,21 +1,26 @@
 # Local validation
 
-Source revision independently reviewed: `1aabc54ce5664bc39d3f078e36fd30fad8b5668a`. The release staging tree preserves its implementation and test files. All examples are synthetic.
+The implementation at [`4cb408520e2dbd05aa6b8c390a70d5241015b3e8`](https://github.com/ninadpatankar/curdlatch/commit/4cb408520e2dbd05aa6b8c390a70d5241015b3e8) was independently reviewed. All examples are synthetic. [Hosted main CI, run 51668461197](https://github.com/ninadpatankar/curdlatch/actions/runs/51668461197) passed on Python 3.11.18, 3.12.16 and 3.13.18.
 
-- Python 3.12.16: 31/31 unit tests passed in a clean archived checkout.
-- Executable acceptance evaluator exited 0. 12/12 independently verified checks.
-- Independent QA and product review accepted **only the documented local prototype scope**.
-- Packaging smoke was independently exercised using locally available build dependencies. Pre-rename private hosted CI passed the documented synthetic scope at commit 008261f3e143e970ecf5448164215cf708371020 (run 51602038845; 35/35 tests on Python 3.11, 3.12 and 3.13, 12 acceptance cases). Package registry distribution remains unverified.
+| Evidence | Result |
+| --- | --- |
+| Unit tests | 40/40 in each runtime |
+| Executable acceptance checks | 12/12 in each runtime |
+| Independent installed CLI checks | 53/53 locally, including nonmutation of invalid ledgers and historical valid-ledger compatibility |
+| Two reproducible wheel builds per hosted runtime | All six produced SHA-256 `cc06b8791d457bbc0032906289e2368b38df80663fa3ecb5d277797f1a9fa956` |
+| Fresh installed CLI and dependency check | Passed in each hosted runtime |
 
-Reproduce:
+The hosted build evidence qualifies the exact reviewed environment for the documented source-only scope. It does not assert complete third-party license review, registry distribution, real provider integration or production-grade safety. The built wheels are validation evidence only; no binary artifact is published as part of this source release.
+
+## Reproduce
 
 ```sh
-python -m pip install .
 python -m unittest discover -s tests -v
 python evals/run.py
+python -m pip install .
 curdlatch --help
 ```
 
-The original builder evidence and QA handoff in this repository are historical. A pre-review pending status there is not evidence of a current failure. No production or real-world service assurance is claimed.
+The earlier pre-rename implementation was reviewed at `1aabc54ce5664bc39d3f078e36fd30fad8b5668a` (31/31 original unit tests, 12 acceptance checks); its pre-rename hosted baseline at `008261f3e143e970ecf5448164215cf708371020` passed 35/35 tests and 12 acceptance checks. Historical builder evidence is not qualification of a later revision. The evaluator's emitted `independent_review=pending` and `release_gate=blocked_pending_independent_review` are intentionally builder-side placeholders; independent review is separate. A historical pending review status is not evidence of a current failure.
 
-The renamed candidate requires its own independent review and private hosted CI. Historical evidence is not a current release certificate.
+Release evidence applies only to the exact identified revision. No production or real-world service assurance is claimed.
